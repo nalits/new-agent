@@ -1,5 +1,3 @@
-# Deploys the news-agent Lambda function via the AWS SAM CLI.
-# Single environment (no dev/prod split); deploy only from main.
 name: Deploy News Agent
 
 on:

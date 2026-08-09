@@ -12,8 +12,6 @@ from news_agent.lib.providers.parsing import extract_text, parse_json_response
 
 
 class FakeClient:
-    """Fake ``bedrock-runtime`` client recording ``converse`` calls."""
-
     def __init__(self, response: dict[str, Any]) -> None:
         self.response = response
         self.calls: list[dict[str, Any]] = []

@@ -1,1 +1,1 @@
-"""Core news-agent library: payloads, news processing, and LLM providers."""
+"""Core library: payloads, news processing, and LLM providers."""

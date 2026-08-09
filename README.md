@@ -83,9 +83,8 @@ the CLI and in Lambda:
 
 The `news_agent.lib.providers` package abstracts Amazon Bedrock model access:
 
-- `base.BaseProvider` — abstract class that calls Bedrock's `converse` API and
-  delegates provider-specific message construction and response parsing to
-  subclasses.
+- `base.BaseProvider` — calls Bedrock's `converse` API; subclasses only
+  customize message construction.
 - `nvidia.NvidiaProvider` — NVIDIA Nemotron models (`nvidia.*`).
 - `claude.ClaudeProvider` — Anthropic Claude models (`anthropic.*`).
 - `openai.OpenAIProvider` — OpenAI models (`us.openai.*`).

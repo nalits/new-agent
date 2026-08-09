@@ -1,4 +1,4 @@
-"""Factory for creating Bedrock LLM providers from configuration."""
+"""Factory for Bedrock LLM providers."""
 
 from news_agent.config import get_llm_model_id, get_llm_provider
 from news_agent.errors import UnsupportedProviderError
@@ -11,20 +11,7 @@ SUPPORTED_PROVIDERS = ("claude", "nvidia", "openai")
 
 
 def create_provider(provider: str | None = None) -> BaseProvider:
-    """Create a :class:`BaseProvider` from config or an explicit provider name.
-
-    Args:
-        provider: Optional explicit provider name (``claude``, ``nvidia``, or
-            ``openai``). Falls back to the ``LLM_PROVIDER`` environment
-            variable and finally to ``nvidia``. The Bedrock model ID comes
-            from ``LLM_MODEL_ID``.
-
-    Raises:
-        UnsupportedProviderError: If the provider is unknown.
-
-    Returns:
-        A concrete provider instance.
-    """
+    """Create a provider from ``provider`` or ``LLM_PROVIDER``."""
     name = (provider if provider is not None else get_llm_provider()).strip().lower()
     model_id = get_llm_model_id()
 

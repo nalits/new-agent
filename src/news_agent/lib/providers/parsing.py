@@ -10,17 +10,7 @@ _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 
 
 def extract_text(response: dict[str, Any]) -> str:
-    """Extract the assistant text from a Bedrock ``converse`` response.
-
-    Args:
-        response: The raw ``converse`` response dict.
-
-    Raises:
-        LLMResponseError: If the response contains no text content.
-
-    Returns:
-        The concatenated assistant text.
-    """
+    """Extract assistant text from a Bedrock Converse response."""
     try:
         content = response["output"]["message"]["content"]
     except KeyError as exc:
@@ -39,17 +29,7 @@ def extract_text(response: dict[str, Any]) -> str:
 
 
 def parse_json_response(text: str) -> dict[str, Any]:
-    """Parse a JSON object from an LLM response, tolerating markdown fences.
-
-    Args:
-        text: The raw LLM response text.
-
-    Raises:
-        LLMResponseError: If the text does not contain a JSON object.
-
-    Returns:
-        The parsed JSON object.
-    """
+    """Parse a JSON object from LLM text, tolerating markdown fences."""
     stripped = text.strip()
     match = _JSON_FENCE_RE.search(stripped)
     if match is not None:

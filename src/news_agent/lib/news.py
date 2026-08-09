@@ -1,4 +1,4 @@
-"""News processing: article fetching, prompting, and payload orchestration."""
+"""News processing: fetching, summarization, and sentiment analysis."""
 
 from html.parser import HTMLParser
 
@@ -26,11 +26,7 @@ SENTIMENT_SYSTEM_PROMPT = (
 
 
 class _ArticleTextParser(HTMLParser):
-    """Extracts the article body text from an HTML document.
-
-    Collects text within heading, paragraph, list, and title elements while
-    skipping script, style, and iframe content.
-    """
+    """Extract article body text from HTML, skipping script/style/iframe."""
 
     _CONTENT_TAGS = frozenset(
         {"title", "h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "blockquote", "figcaption"}
@@ -69,17 +65,7 @@ class _ArticleTextParser(HTMLParser):
 
 
 def fetch_article(url: str) -> str:
-    """Fetch an article from a URL and extract its plain-text content.
-
-    Args:
-        url: The article URL.
-
-    Raises:
-        FetchError: If the request fails or no article text can be extracted.
-
-    Returns:
-        The extracted article text.
-    """
+    """Fetch a URL and extract plain-text article content."""
     try:
         response = httpx.get(
             url,
@@ -100,40 +86,20 @@ def fetch_article(url: str) -> str:
 
 
 def summarize(text: str) -> str:
-    """Summarize a news article using the configured Bedrock provider."""
+    """Summarize news text with the configured Bedrock provider."""
     provider = create_provider()
     return provider.invoke(SUMMARY_SYSTEM_PROMPT, text)
 
 
 def sentiment(text: str) -> dict[str, object]:
-    """Analyze the sentiment of a news text using the configured Bedrock provider.
-
-    Returns:
-        A dict with ``sentiment``, ``confidence``, and ``rationale`` keys.
-    """
+    """Return sentiment analysis as a dict."""
     provider = create_provider()
     raw = provider.invoke(SENTIMENT_SYSTEM_PROMPT, text)
     return parse_json_response(raw)
 
 
 def process_payload(raw: dict[str, object]) -> dict[str, object]:
-    """Process a raw payload dict into a result.
-
-    This is the Lambda-ready seam: it is a pure ``dict -> dict`` function with
-    no I/O beyond the article fetch and the Bedrock invocation, so a Lambda
-    handler can wrap it directly.
-
-    Args:
-        raw: The decoded JSON payload.
-
-    Raises:
-        InvalidPayloadError: If the payload is malformed.
-        FetchError: If the article cannot be fetched.
-        LLMResponseError: If the LLM response cannot be parsed.
-
-    Returns:
-        A serializable dict: ``{"mode": ..., "result": ...}``.
-    """
+    """Process a payload and return ``{"mode": ..., "result": ...}``."""
     payload = parse_payload(raw)
 
     if payload.mode is Mode.SENTIMENT:

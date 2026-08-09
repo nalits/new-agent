@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 
-"""CLI entry point allowing execution via ``python news.py '<json>'``.
-
-Runs the same typer app exposed as the installed ``news`` console script.
-"""
+"""CLI entry point for ``python news.py '<json>'``."""
 
 from pathlib import Path
 import sys

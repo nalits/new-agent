@@ -1,4 +1,4 @@
-"""Payload model and validation for the news-agent CLI and Lambda handler."""
+"""Payload model and validation."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -8,21 +8,13 @@ from news_agent.errors import InvalidPayloadError
 
 
 class Mode(str, Enum):
-    """Supported processing modes."""
-
     SUMMARY = "summary"
     SENTIMENT = "sentiment"
 
 
 @dataclass(frozen=True, slots=True)
 class Payload:
-    """A validated news-agent request.
-
-    Attributes:
-        mode: The processing mode.
-        text: The news text (``summary`` may also use ``url``).
-        url: The news article URL (``summary`` mode only).
-    """
+    """A validated news-agent request."""
 
     mode: Mode
     text: str | None = None
@@ -39,17 +31,7 @@ def _optional_str_field(raw: dict[str, Any], name: str) -> str | None:
 
 
 def parse_payload(raw: dict[str, Any]) -> Payload:
-    """Validate a raw JSON payload and convert it into a :class:`Payload`.
-
-    Args:
-        raw: The decoded JSON payload, e.g. ``{"mode": "summary", "text": "..."}``.
-
-    Raises:
-        InvalidPayloadError: If the payload violates any constraint.
-
-    Returns:
-        The validated payload.
-    """
+    """Validate a raw JSON payload."""
     mode_raw = raw.get("mode")
     if not isinstance(mode_raw, str):
         raise InvalidPayloadError("Missing required field 'mode'")

@@ -23,8 +23,6 @@ _ARTICLE_HTML = """<html><head><title>Breaking News</title></head><body>
 
 
 class FakeResponse:
-    """Fake ``httpx.Response`` exposing only ``text`` and ``raise_for_status``."""
-
     def __init__(self, text: str, *, status_code: int = 200) -> None:
         self.text = text
         self.status_code = status_code
@@ -40,8 +38,6 @@ class FakeResponse:
 
 
 class FakeProvider:
-    """Fake provider recording invocations and returning a canned response."""
-
     def __init__(self, response: str) -> None:
         self.response = response
         self.invoked: list[tuple[str, str]] = []

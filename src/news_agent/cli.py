@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
 
-"""Command line interface for the news-agent.
-
-Usage:
-    python news.py '{"mode": "summary", "text": "..."}'
-    python news.py '{"mode": "summary", "url": "https://example.com/article"}'
-    python news.py '{"mode": "sentiment", "text": "..."}'
-"""
+"""Command line interface for the news-agent."""
 
 import json
 from typing import Annotated
@@ -47,6 +41,5 @@ def main(
     console.print_json(json.dumps(result))
 
 
-# Allow the script to be run standalone (useful during development).
 if __name__ == "__main__":  # pragma: no cover
     app()
