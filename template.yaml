@@ -33,6 +33,10 @@ Resources:
                                 - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.*"
                                 - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/nvidia.*"
                                 - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/us.openai.*"
+                          - Effect: Allow
+                            Action: secretsmanager:GetSecretValue
+                            Resource:
+                                - !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:news-agent/langfuse*"
             ManagedPolicyArns:
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
@@ -50,9 +54,9 @@ Resources:
                 Variables:
                     LLM_PROVIDER: nvidia
                     LLM_MODEL_ID: nvidia.nemotron-nano-9b-v2
-                    LANGFUSE_SECRET_KEY: ""
-                    LANGFUSE_PUBLIC_KEY: ""
-                    LANGFUSE_BASE_URL: ""
+                    LANGFUSE_SECRET_ARN: news-agent/langfuse
+                    LANGFUSE_PUBLIC_KEY: "pk-lf-10f8cc32-12ce-4de8-8512-2a3529f8129e"
+                    LANGFUSE_BASE_URL: "https://fuse.nalits.com"
 
 Outputs:
     NewsAgentFunction:

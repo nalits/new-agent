@@ -2,10 +2,17 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from news_agent.lib.observe import flush, langfuse_enabled, log_bedrock_call, log_result
+from news_agent.lib.observe import (
+    _langfuse_client,
+    flush,
+    langfuse_enabled,
+    log_bedrock_call,
+    log_result,
+)
 
 
 def test_langfuse_disabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
@@ -13,6 +20,7 @@ def test_langfuse_disabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_langfuse_enabled_when_all_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
     monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.example.com")
@@ -22,6 +30,7 @@ def test_langfuse_enabled_when_all_set(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_log_bedrock_call_without_langfuse(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
@@ -45,6 +54,7 @@ def test_log_result(caplog: pytest.LogCaptureFixture) -> None:
 
 
 def test_flush_without_langfuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
@@ -52,6 +62,7 @@ def test_flush_without_langfuse(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_log_bedrock_call_with_langfuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
     monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.example.com")
@@ -61,7 +72,7 @@ def test_log_bedrock_call_with_langfuse(monkeypatch: pytest.MonkeyPatch) -> None
     generation.__exit__.return_value = None
     client = MagicMock()
     client.start_as_current_observation.return_value = generation
-    monkeypatch.setattr("langfuse.get_client", lambda: client)
+    monkeypatch.setattr("news_agent.lib.observe._langfuse_client", lambda: client)
 
     log_bedrock_call(
         model_id="nvidia.nemotron-nano-9b-v2",
@@ -81,11 +92,27 @@ def test_log_bedrock_call_with_langfuse(monkeypatch: pytest.MonkeyPatch) -> None
     )
 
 
+def test_langfuse_client_uses_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.example.com")
+    fake_cls = MagicMock()
+    monkeypatch.setattr("langfuse.Langfuse", fake_cls)
+    _langfuse_client()
+    fake_cls.assert_called_once_with(
+        secret_key="sk-test",
+        public_key="pk-test",
+        base_url="https://langfuse.example.com",
+    )
+
+
 def test_flush_with_langfuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
     monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.example.com")
     client = MagicMock()
-    monkeypatch.setattr("langfuse.get_client", lambda: client)
+    monkeypatch.setattr("news_agent.lib.observe._langfuse_client", lambda: client)
     flush()
     client.flush.assert_called_once()

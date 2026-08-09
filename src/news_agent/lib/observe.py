@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from news_agent.config import (
     get_langfuse_base_url,
@@ -20,6 +21,16 @@ def langfuse_enabled() -> bool:
     )
 
 
+def _langfuse_client() -> Any:
+    from langfuse import Langfuse
+
+    return Langfuse(
+        secret_key=get_langfuse_secret_key(),
+        public_key=get_langfuse_public_key(),
+        base_url=get_langfuse_base_url(),
+    )
+
+
 def log_bedrock_call(*, model_id: str, system_prompt: str, user_prompt: str, output: str) -> None:
     """Log prompt, Bedrock invoke, and output; trace to Langfuse when configured."""
     logger.info("bedrock prompt system=%s user=%s", system_prompt, user_prompt)
@@ -29,9 +40,7 @@ def log_bedrock_call(*, model_id: str, system_prompt: str, user_prompt: str, out
     if not langfuse_enabled():
         return
 
-    from langfuse import get_client
-
-    client = get_client()
+    client = _langfuse_client()
     with client.start_as_current_observation(
         as_type="generation",
         name="bedrock-converse",
@@ -52,6 +61,4 @@ def flush() -> None:
     """Flush Langfuse in short-lived runtimes such as Lambda."""
     if not langfuse_enabled():
         return
-    from langfuse import get_client
-
-    get_client().flush()
+    _langfuse_client().flush()

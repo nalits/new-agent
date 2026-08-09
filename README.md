@@ -70,13 +70,15 @@ the CLI and in Lambda:
 | `LLM_PROVIDER`         | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
 | `LLM_MODEL_ID`         | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
 | `AWS_REGION`           | boto3 defaults               | AWS region used by boto3 (deploy uses `eu-west-2`). |
-| `LANGFUSE_SECRET_KEY`  | _(empty)_                    | Langfuse secret key (self-hosted).               |
+| `LANGFUSE_SECRET_ARN`  | `news-agent/langfuse`        | Secrets Manager name or ARN for the Langfuse secret key. |
 | `LANGFUSE_PUBLIC_KEY`  | _(empty)_                    | Langfuse public key.                             |
 | `LANGFUSE_BASE_URL`    | _(empty)_                    | Langfuse base URL, e.g. `https://langfuse.example.com`. |
 
 Prompts, Bedrock invokes, Bedrock outputs, and summary/sentiment results are written to
-CloudWatch Logs. When all three Langfuse variables are set, the same LLM call is also
-traced to that Langfuse instance.
+CloudWatch Logs. The Langfuse secret key is read at runtime from Secrets Manager
+(`LANGFUSE_SECRET_ARN`); public key and base URL stay as Lambda environment variables.
+When secret, public key, and base URL are all present, the LLM call is also traced to
+that Langfuse instance.
 
 > [!NOTE]
 > NVIDIA Nemotron Nano 9B v2 is available in-region in `eu-west-2` (London).
