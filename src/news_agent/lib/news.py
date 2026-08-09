@@ -33,7 +33,7 @@ _SKIP_TAGS = frozenset({"script", "style", "noscript", "iframe"})
 
 
 class _ArticleTextParser(HTMLParser):
-    """Extract article body text from HTML, skipping script/style/iframe."""
+    """Extract readable text from common article HTML tags."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -67,23 +67,12 @@ class _ArticleTextParser(HTMLParser):
 
 
 def fetch_article(url: str) -> str:
-    """Fetch a URL and extract plain-text article content.
-
-    Args:
-        url: HTTP(S) URL of the news article.
-
-    Returns:
-        Extracted plain text.
-
-    Raises:
-        FetchError: If the request fails or no article text can be extracted.
-    """
+    """Fetch a URL and extract plain-text article content."""
     settings = get_settings()
     logger.info(
-        "fetching article url=%s timeout_seconds=%s user_agent=%s",
+        "fetching article url=%s timeout_seconds=%s",
         url,
         settings.fetch_timeout_seconds,
-        settings.fetch_user_agent,
     )
     try:
         response = httpx.get(
@@ -104,24 +93,12 @@ def fetch_article(url: str) -> str:
     if not text:
         logger.info("no article text extracted url=%s", url)
         raise FetchError(f"No article text could be extracted from {url}")
-    logger.info(
-        "extracted article text url=%s chars=%s chunks=%s",
-        url,
-        len(text),
-        len(parser.chunks),
-    )
+    logger.info("extracted article text url=%s chars=%s", url, len(text))
     return text
 
 
-def require_text(payload: Payload) -> str:
-    """Return payload text or raise if it is missing."""
-    if payload.text is None:
-        raise InvalidPayloadError("Missing required field 'text'")
-    return payload.text
-
-
 def resolve_article(payload: Payload) -> tuple[str, ArticleSource, str | None]:
-    """Return article text, its source, and the URL when the article was fetched."""
+    """Return article text, source, and URL when fetched."""
     if payload.text is not None:
         logger.info("using inline article text chars=%s", len(payload.text))
         return payload.text, "text", None
@@ -140,7 +117,6 @@ def _to_process_result(
     call: LLMCallResult,
     output: str | SentimentOutput,
 ) -> ProcessResult:
-    """Build a :class:`ProcessResult` from an LLM invocation."""
     settings = get_settings()
     result = ProcessResult(
         mode=mode,
@@ -157,13 +133,12 @@ def _to_process_result(
         latency_ms=call.latency_ms,
     )
     logger.info(
-        "built process result mode=%s source=%s input_tokens_used=%s output_tokens_used=%s "
-        "total_tokens_used=%s model_id=%s provider=%s stop_reason=%s latency_ms=%s",
+        "built process result mode=%s source=%s input_tokens=%s output_tokens=%s "
+        "model_id=%s provider=%s stop_reason=%s latency_ms=%s",
         result.mode.value,
         result.source,
         result.input_tokens_used,
         result.output_tokens_used,
-        result.total_tokens_used,
         result.model_id,
         result.provider.value,
         result.stop_reason,
@@ -172,68 +147,53 @@ def _to_process_result(
     return result
 
 
+def _run_llm(
+    mode: Mode,
+    text: str,
+    *,
+    source: ArticleSource,
+    url: str | None,
+) -> ProcessResult:
+    provider = create_provider()
+    system_prompt = get_system_prompt(mode)
+    call = provider.invoke(system_prompt, text)
+    output: str | SentimentOutput = (
+        parse_sentiment_response(call.text) if mode is Mode.SENTIMENT else call.text
+    )
+    return _to_process_result(
+        mode=mode,
+        source=source,
+        url=url,
+        system_prompt=system_prompt,
+        user_prompt=text,
+        call=call,
+        output=output,
+    )
+
+
 def summarize(
     text: str,
     *,
     source: ArticleSource = "text",
     url: str | None = None,
 ) -> ProcessResult:
-    """Summarize news text with the configured Bedrock provider.
-
-    Args:
-        text: Article text to summarize.
-        source: Whether ``text`` was supplied inline or fetched from a URL.
-        url: Source URL when ``source`` is ``url``.
-
-    Returns:
-        Process result whose ``output`` is the summary string.
-    """
+    """Summarize news text with the configured provider."""
     logger.info("summarizing article text chars=%s source=%s", len(text), source)
-    provider = create_provider()
-    system_prompt = get_system_prompt(Mode.SUMMARY)
-    call = provider.invoke(system_prompt, text)
-    return _to_process_result(
-        mode=Mode.SUMMARY,
-        source=source,
-        url=url,
-        system_prompt=system_prompt,
-        user_prompt=text,
-        call=call,
-        output=call.text,
-    )
+    return _run_llm(Mode.SUMMARY, text, source=source, url=url)
 
 
 def sentiment(text: str) -> ProcessResult:
-    """Return sentiment analysis for ``text``.
-
-    Args:
-        text: Article text to analyze.
-
-    Returns:
-        Process result whose ``output`` is a :class:`SentimentOutput`.
-    """
+    """Return sentiment analysis for ``text``."""
     logger.info("analyzing sentiment text chars=%s", len(text))
-    provider = create_provider()
-    system_prompt = get_system_prompt(Mode.SENTIMENT)
-    call = provider.invoke(system_prompt, text)
-    parsed = parse_sentiment_response(call.text)
-    return _to_process_result(
-        mode=Mode.SENTIMENT,
-        source="text",
-        url=None,
-        system_prompt=system_prompt,
-        user_prompt=text,
-        call=call,
-        output=parsed,
-    )
+    return _run_llm(Mode.SENTIMENT, text, source="text", url=None)
 
 
 def _execute_payload(raw: dict[str, object]) -> ProcessResult:
-    """Validate and run summary or sentiment without owning the Langfuse span."""
     payload = parse_payload(raw)
     match payload.mode:
         case Mode.SENTIMENT:
-            result = sentiment(require_text(payload))
+            assert payload.text is not None
+            result = sentiment(payload.text)
         case Mode.SUMMARY:
             article_text, source, url = resolve_article(payload)
             result = summarize(article_text, source=source, url=url)
@@ -244,30 +204,18 @@ def _execute_payload(raw: dict[str, object]) -> ProcessResult:
 
 
 def process_payload(raw: dict[str, object]) -> ProcessResult:
-    """Process a payload and return a typed :class:`ProcessResult`.
-
-    When Langfuse is configured, the whole request is a span and each Bedrock
-    Converse call is a nested generation exported to ``LANGFUSE_BASE_URL``.
-
-    Args:
-        raw: Decoded JSON object from Lambda or the CLI.
-
-    Returns:
-        Structured result including ``llm_input``, ``output``, and token usage.
-    """
+    """Validate a request and run summary or sentiment analysis."""
     logger.info("processing news-agent payload")
     try:
         langfuse = get_langfuse_client()
         if langfuse is None:
-            logger.info("processing without langfuse parent span")
             return _execute_payload(raw)
 
-        logger.info("processing inside langfuse span name=news-agent")
+        logger.info("processing inside tracing span name=news-agent")
         with langfuse.start_as_current_observation(as_type="span", name="news-agent") as span:
             span.update(input=raw)
             result = _execute_payload(raw)
             span.update(output=result.to_dict())
             return result
     finally:
-        logger.info("flushing langfuse client")
         flush()

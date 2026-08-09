@@ -21,3 +21,9 @@ default:
             confirm_changeset: false
             fail_on_empty_changeset: false
             tags: cd=github-actions
+            parameter_overrides: >-
+                LlmProvider=nvidia
+                LlmModelId=nvidia.nemotron-nano-9b-v2
+                LangfuseSecretArn=arn:aws:secretsmanager:eu-west-2:375830148795:secret:langfuse-26nI0L
+                LangfusePublicKey=pk-lf-bce07617-c236-48a1-ac05-91d80faab05a
+                LangfuseBaseUrl=https://fuse.nalits.com

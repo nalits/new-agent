@@ -1,12 +1,12 @@
-"""Exceptions raised by the news-agent package."""
+"""Exceptions raised by the package."""
 
 
 class NewsAgentError(RuntimeError):
-    """Base error for all news-agent failures."""
+    """Base error for all application failures."""
 
 
 class InvalidPayloadError(NewsAgentError):
-    """Raised when a payload is malformed or violates the mode constraints."""
+    """Raised when a payload is malformed or violates mode constraints."""
 
 
 class FetchError(NewsAgentError):

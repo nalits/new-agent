@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Command line interface for the news-agent."""
+"""Command line interface."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ logger = logging.getLogger(__name__)
 
 
 def _configure_logging() -> None:
-    """Emit INFO logs to stderr when the CLI is run outside Lambda."""
     logging.basicConfig(level=logging.INFO)
 
 
@@ -32,25 +31,19 @@ def main(
     """Process a news payload and print the result as JSON."""
     _configure_logging()
     console = Console()
-    logger.info("cli invocation started")
     try:
         payload = json.loads(payload_json)
         if not isinstance(payload, dict):
             raise ValueError("payload must be a JSON object")
-        logger.info("cli payload decoded; processing")
         result = process_payload(payload)
     except json.JSONDecodeError as exc:
-        logger.info("cli received invalid JSON: %s", exc)
         console.print(f"[red]Invalid JSON payload:[/red] {exc}")
         raise Exit(code=2) from None
     except ValueError as exc:
-        logger.info("cli payload was not a JSON object: %s", exc)
         console.print(f"[red]{exc}[/red]")
         raise Exit(code=2) from None
     except NewsAgentError as exc:
-        logger.info("cli processing failed: %s", exc)
         console.print(f"[red]{exc}[/red]")
         raise Exit(code=1) from None
 
-    logger.info("cli processing succeeded; printing JSON result")
     console.print_json(json.dumps(result.to_dict()))

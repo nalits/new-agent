@@ -14,5 +14,4 @@ class NvidiaProvider(BaseProvider):
 
     @override
     def _build_messages(self, prompt: str) -> list[dict[str, Any]]:
-        """Wrap ``prompt`` in the Nemotron Converse message shape."""
         return [{"role": "user", "content": [{"text": prompt}]}]

@@ -9,7 +9,6 @@ from news_agent.errors import FetchError, InvalidPayloadError, LLMResponseError
 from news_agent.lib.news import (
     fetch_article,
     process_payload,
-    require_text,
     resolve_article,
     sentiment,
     summarize,
@@ -210,11 +209,6 @@ def test_process_payload_records_langfuse_span(monkeypatch: pytest.MonkeyPatch) 
 def test_process_payload_invalid() -> None:
     with pytest.raises(InvalidPayloadError, match="requires either 'text' or 'url'"):
         process_payload({"mode": "summary"})
-
-
-def test_require_text_missing() -> None:
-    with pytest.raises(InvalidPayloadError, match="Missing required field 'text'"):
-        require_text(Payload.model_construct(mode=Mode.SENTIMENT))
 
 
 def test_resolve_article_missing_both() -> None:

@@ -8,7 +8,7 @@ options.sessions = ["lint", "type_check", "test", "docs"]
 
 @session(
     python=["3.10", "3.11", "3.12", "3.13", "3.14", "3.14t"],
-    uv_groups=["test"],
+    uv_groups=["test", "cli"],
 )
 def test(s: Session) -> None:
     s.run(
@@ -22,9 +22,6 @@ def test(s: Session) -> None:
     )
 
 
-# For some sessions, set venv_backend="none" to simply execute scripts within the existing outer
-# uv-generated virtual environment, rather than have nox create a new one for each session. This
-# makes commonly repeated sessions execute faster.
 @session(venv_backend="none")
 @parametrize(
     "command",
@@ -36,7 +33,6 @@ def test(s: Session) -> None:
                 ".",
                 "--select",
                 "I",
-                # Also remove unused imports.
                 "--select",
                 "F401",
                 "--extend-fixable",
@@ -74,11 +70,8 @@ def type_check(s: Session) -> None:
     s.run("mypy", "src", "tests", "noxfile.py")
 
 
-# Environment variable needed for mkdocstrings-python to locate source files.
 doc_env = {
     "PYTHONPATH": "src",
-    # Silence warning about unreleased MkDocs 2:
-    #   https://github.com/squidfunk/mkdocs-material/pull/8564
     "NO_MKDOCS_2_WARNING": str(1),
 }
 
@@ -108,7 +101,6 @@ def docs_github_pages(s: Session) -> None:
     s.run("mkdocs", "gh-deploy", "--force", env=doc_env)
 
 
-# Install only main dependencies for the license report.
 @session(uv_groups=["licenses"], uv_no_install_project=True)
 def licenses(s: Session) -> None:
     s.run(

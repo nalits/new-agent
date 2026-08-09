@@ -1,14 +1,20 @@
-name: Deploy News Agent
+name: CI
 
 on:
     push:
         branches: [main]
+    pull_request:
 
 permissions:
     contents: read
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-    sam-deploy:
+    quality:
+        name: Lint and type check
         runs-on: ubuntu-24.04
         steps:
             - name: Checkout code
@@ -16,13 +22,70 @@ jobs:
 
             - name: Install uv
               uses: astral-sh/setup-uv@v7
+              with:
+                  enable-cache: true
 
             - name: Set up Python
               uses: actions/setup-python@v6
               with:
                   python-version-file: ".python-version"
 
-            - name: Export dependencies for SAM
+            - name: Install dependencies
+              run: uv sync --frozen --no-default-groups --group lint --group type_check --group nox
+
+            - name: Lint
+              run: uv run nox -s lint
+
+            - name: Type check
+              run: uv run nox -s type_check
+
+    test:
+        name: Test (Python ${{ matrix.python-version }})
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: false
+            matrix:
+                python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v5
+
+            - name: Install uv
+              uses: astral-sh/setup-uv@v7
+              with:
+                  enable-cache: true
+
+            - name: Set up Python ${{ matrix.python-version }}
+              uses: actions/setup-python@v6
+              with:
+                  python-version: ${{ matrix.python-version }}
+
+            - name: Install Nox
+              run: uv sync --frozen --only-group nox
+
+            - name: Run tests
+              run: uv run nox -s test-${{ matrix.python-version }}
+
+    deploy:
+        name: Deploy to Lambda
+        needs: [quality, test]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v5
+
+            - name: Install uv
+              uses: astral-sh/setup-uv@v7
+              with:
+                  enable-cache: true
+
+            - name: Set up Python
+              uses: actions/setup-python@v6
+              with:
+                  python-version-file: ".python-version"
+
+            - name: Export Lambda layer dependencies
               run: uv export --frozen --no-default-groups --no-hashes --no-emit-project --output-file src/requirements.txt
 
             - name: Configure AWS credentials

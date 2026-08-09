@@ -18,8 +18,6 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: Free Threading :: 3 - Stable",
     "Typing :: Typed",
-    # Include this classifier to prevent accidentally publishing private code to PyPI.
-    #   https://pypi.org/classifiers/
     "Private :: Do Not Upload",
 ]
 requires-python = ">=3.10"
@@ -29,8 +27,6 @@ dependencies = [
     "langfuse",
     "pydantic",
     "pydantic-settings",
-    "rich",
-    "typer",
     "typing_extensions",
 ]
 
@@ -38,6 +34,10 @@ dependencies = [
 news = "news_agent.cli:app"
 
 [dependency-groups]
+cli = [
+    "rich",
+    "typer",
+]
 nox = [
     "nox-uv",
 ]
@@ -48,7 +48,6 @@ test = [
 ]
 type_check = [
     "mypy",
-    # Add "types-" stub packages as needed: https://github.com/python/typeshed/tree/main/stubs
 ]
 lint = [
     "ruff",
@@ -56,10 +55,7 @@ lint = [
 docs = [
     "mkdocs-material",
     "mkdocs-htmlproofer-plugin",
-
-    # Python API documentation (not necessary for applications).
     "mkdocstrings[python]",
-    # Autodoc.
     "mkdocs-api-autonav",
 ]
 licenses = [
@@ -70,31 +66,18 @@ licenses = [
 requires = ["uv_build>=0.11.0,<0.12.0"]
 build-backend = "uv_build"
 
-# For non-src directory projects, explicitly set top level model name:
-#[tool.uv.build-backend]
-#module-name = "my-app"
-#module-root = ""
-
 [tool.uv]
 default-groups = "all"
-# Non-package applications can uncomment the following line and delete [build-system] section to
-# avoid being built or installed: https://docs.astral.sh/uv/reference/settings/#package
-#package = false
 
 [tool.mypy]
 ignore_missing_imports = true
 strict = true
 enable_error_code = ["deprecated", "exhaustive-match", "explicit-override"]
 allow_redefinition = true
-# If certain strict config options are too pedantic for a project,
-# disable them selectively here by setting to false.
 
 [tool.ruff]
 line-length = 99
 src = ["src"]
-# Ruff will automatically exclude all files listed in .gitignore as well as common temporary Python
-# tool directories.
-# To exclude additional folders, use extend-exclude.
 
 [tool.ruff.lint]
 select = [
@@ -118,16 +101,12 @@ extend-ignore = [
     "RUF012",
 ]
 unfixable = [
-    # Disable removing unused imports by default and only enable within nox so editors don't delete
-    # unused imports while the user is in the middle of editing a file on save.
     "F401",
 ]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 split-on-trailing-comma = false
-# For non-src directory projects, explicitly set top level package names:
-# known-first-party = ["my-app"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -139,19 +118,12 @@ addopts = [
 ]
 xfail_strict = true
 filterwarnings = [
-    # When running tests, treat warnings as errors (e.g. -Werror).
-    # See: https://docs.pytest.org/en/latest/reference/reference.html#confval-filterwarnings
     "error",
-    # Add additional warning suppressions as needed here. For example, if a third-party library
-    # is throwing a deprecation warning that needs to be fixed upstream:
-    # "ignore::DeprecationWarning:typer",
 ]
 
 [tool.coverage.run]
 branch = true
 
-# To globally exclude additional code blocks from code coverage reporting, see:
-# https://coverage.readthedocs.io/en/latest/excluding.html#advanced-exclusion
 [tool.coverage.report]
 exclude_also = [
     "case _ as unreachable",

@@ -1037,12 +1037,14 @@ dependencies = [
     { name = "langfuse" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "rich" },
-    { name = "typer" },
     { name = "typing-extensions" },
 ]
 
 [package.dev-dependencies]
+cli = [
+    { name = "rich" },
+    { name = "typer" },
+]
 docs = [
     { name = "mkdocs-api-autonav" },
     { name = "mkdocs-htmlproofer-plugin" },
@@ -1074,12 +1076,14 @@ requires-dist = [
     { name = "langfuse" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "rich" },
-    { name = "typer" },
     { name = "typing-extensions" },
 ]
 
 [package.metadata.requires-dev]
+cli = [
+    { name = "rich" },
+    { name = "typer" },
+]
 docs = [
     { name = "mkdocs-api-autonav" },
     { name = "mkdocs-htmlproofer-plugin" },

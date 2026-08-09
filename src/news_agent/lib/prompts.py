@@ -27,14 +27,7 @@ _DEFAULTS: dict[Mode, str] = {
 
 
 def get_system_prompt(mode: Mode) -> str:
-    """Return the system prompt for ``mode``, honoring environment overrides.
-
-    Args:
-        mode: Processing mode whose prompt should be returned.
-
-    Returns:
-        System prompt string sent to Bedrock.
-    """
+    """Return the system prompt for ``mode``, honoring environment overrides."""
     settings = get_settings()
     override: str | None
     match mode:

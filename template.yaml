@@ -1,16 +1,57 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: news-agent - news summarization and sentiment analysis powered by Amazon Bedrock LLMs
+Description: News summarization and sentiment analysis on AWS Lambda using Amazon Bedrock.
+
+Parameters:
+    LlmProvider:
+        Type: String
+        Default: nvidia
+        AllowedValues: [nvidia, claude, openai]
+        Description: Bedrock LLM provider used by the function.
+    LlmModelId:
+        Type: String
+        Default: nvidia.nemotron-nano-9b-v2
+        Description: Bedrock model ID for the selected provider.
+    LangfuseSecretArn:
+        Type: String
+        Default: ""
+        Description: Secrets Manager name or ARN holding the Langfuse secret key.
+    LangfusePublicKey:
+        Type: String
+        Default: ""
+        Description: Langfuse public key.
+    LangfuseBaseUrl:
+        Type: String
+        Default: ""
+        Description: Langfuse host URL.
 
 Globals:
     Function:
         Timeout: 60
         MemorySize: 512
         Tracing: Active
+        Runtime: python3.13
+        Architectures:
+            - x86_64
         LoggingConfig:
             LogFormat: JSON
 
 Resources:
+    NewsAgentDependencies:
+        Type: AWS::Serverless::LayerVersion
+        Properties:
+            LayerName: news-agent-dependencies
+            Description: Third-party Python packages required by news-agent
+            ContentUri: ./src
+            CompatibleRuntimes:
+                - python3.13
+            CompatibleArchitectures:
+                - x86_64
+            RetentionPolicy: Delete
+        Metadata:
+            BuildMethod: python3.13
+            BuildArchitecture: x86_64
+
     NewsAgentFunctionRole:
         Type: AWS::IAM::Role
         Properties:
@@ -43,20 +84,21 @@ Resources:
 
     NewsAgentFunction:
         Type: AWS::Serverless::Function
+        Metadata:
+            SkipBuild: true
         Properties:
             CodeUri: ./src
             Handler: news_agent.handler.lambda_handler
-            Runtime: python3.13
-            Architectures:
-                - x86_64
             Role: !GetAtt NewsAgentFunctionRole.Arn
+            Layers:
+                - !Ref NewsAgentDependencies
             Environment:
                 Variables:
-                    LLM_PROVIDER: nvidia
-                    LLM_MODEL_ID: nvidia.nemotron-nano-9b-v2
-                    LANGFUSE_SECRET_ARN: arn:aws:secretsmanager:eu-west-2:375830148795:secret:langfuse-26nI0L
-                    LANGFUSE_PUBLIC_KEY: "pk-lf-bce07617-c236-48a1-ac05-91d80faab05a"
-                    LANGFUSE_BASE_URL: "https://fuse.nalits.com"
+                    LLM_PROVIDER: !Ref LlmProvider
+                    LLM_MODEL_ID: !Ref LlmModelId
+                    LANGFUSE_SECRET_ARN: !Ref LangfuseSecretArn
+                    LANGFUSE_PUBLIC_KEY: !Ref LangfusePublicKey
+                    LANGFUSE_BASE_URL: !Ref LangfuseBaseUrl
 
 Outputs:
     NewsAgentFunction:
@@ -65,3 +107,6 @@ Outputs:
     NewsAgentFunctionIamRole:
         Description: IAM Role created for the News Agent Function
         Value: !GetAtt NewsAgentFunctionRole.Arn
+    NewsAgentDependencies:
+        Description: Lambda layer ARN for third-party Python dependencies
+        Value: !Ref NewsAgentDependencies

@@ -1,4 +1,3 @@
-# Set strict to true to turn warnings into errors to catch warnings within CI.
 strict: true
 validation:
   omitted_files: warn
@@ -7,8 +6,6 @@ validation:
   anchors: warn
 theme:
   name: material
-  # By default, fonts are pulled from Google on the Internet. To support offline usage, this is
-  # disabled.
   font: false
   palette:
     scheme: slate
@@ -16,7 +13,6 @@ theme:
     accent: yellow
   icon:
     logo: material/newspaper-variant-outline
-    # GitHub specific.
     repo: fontawesome/brands/github
   features:
     - content.code.annotate
@@ -70,27 +66,18 @@ plugins:
           options:
             show_if_no_docstring: true
             show_signature_annotations: true
-  # Autodoc configuration.
-  # https://github.com/tlambert03/mkdocs-api-autonav#configuration
   - api-autonav:
       modules: ["src/news_agent"]
-  # This plugin is used to validate URLs (including anchors).
   - htmlproofer:
-      # This is not enabled by default because this requires network I/O, so it is inherently not
-      # exactly reproducible. For larger projects, this can also slow local build times.
       validate_external_urls: !ENV [HTMLPROOFER_VALIDATE_EXTERNAL_URLS, false]
       raise_error: True
-      # Auto-generated API pages are virtual files, so htmlproofer cannot resolve the
-      # mkdocstrings cross-reference links between them (the links are valid in the built site).
       raise_error_excludes:
         404:
           - "*#news_agent.*"
 watch:
-  # Watch src/ directory to reload on changes to docstrings for mkdocstrings plugin.
   - src
 site_name: news-agent
 copyright: Copyright &copy; 2026
-# GitHub Specific Configuration.
 repo_name: news-agent
 repo_url: https://github.com/<org>/news-agent
 edit_uri: edit/main/docs/

@@ -103,9 +103,28 @@ def test_invoke_bedrock_without_langfuse(
 
     assert result.text == "The summary."
     assert result.usage == TokenUsage(input_tokens=10, output_tokens=20, total_tokens=30)
-    assert "bedrock prompt" in caplog.text
-    assert "without langfuse" in caplog.text
+    assert "invoking bedrock converse" in caplog.text
+    assert "bedrock converse completed" in caplog.text
     assert bedrock.calls[0]["modelId"] == "nvidia.nemotron-nano-9b-v2"
+
+
+def test_invoke_bedrock_without_langfuse_propagates_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LANGFUSE_SECRET_ARN", raising=False)
+    monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
+    bedrock = FakeBedrockClient(RuntimeError("throttled"))
+
+    with pytest.raises(RuntimeError, match="throttled"):
+        invoke_bedrock_converse(
+            bedrock,
+            model_id="nvidia.nemotron-nano-9b-v2",
+            system_prompt="Be concise.",
+            user_prompt="Article text",
+            messages=[{"role": "user", "content": [{"text": "Article text"}]}],
+        )
 
 
 def test_invoke_bedrock_with_langfuse(monkeypatch: pytest.MonkeyPatch) -> None:

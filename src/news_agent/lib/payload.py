@@ -40,18 +40,18 @@ class Payload(BaseModel):
                     raise ValueError("Mode 'sentiment' accepts text only; 'url' is not supported")
                 if self.text is None:
                     raise ValueError("Mode 'sentiment' requires 'text'")
+                return self
             case Mode.SUMMARY:
                 if self.text is not None and self.url is not None:
                     raise ValueError("Provide either 'text' or 'url', not both")
                 if self.text is None and self.url is None:
                     raise ValueError("Mode 'summary' requires either 'text' or 'url'")
+                return self
             case _ as unreachable:
                 raise NotImplementedError(unreachable)
-        return self
 
 
 def _format_payload_error(exc: ValidationError) -> str:
-    """Map a Pydantic validation error to a caller-facing message."""
     err = exc.errors()[0]
     loc = str(err["loc"][0]) if err["loc"] else "payload"
     err_type = err["type"]
@@ -70,18 +70,7 @@ def _format_payload_error(exc: ValidationError) -> str:
 
 
 def parse_payload(raw: dict[str, Any]) -> Payload:
-    """Validate a raw JSON payload.
-
-    Args:
-        raw: Decoded JSON object from Lambda or the CLI.
-
-    Returns:
-        A validated :class:`Payload`.
-
-    Raises:
-        InvalidPayloadError: If required fields are missing or inconsistent.
-    """
-    logger.info("validating request payload")
+    """Validate a raw JSON payload from Lambda or the CLI."""
     try:
         payload = Payload.model_validate(raw)
     except ValidationError as exc:

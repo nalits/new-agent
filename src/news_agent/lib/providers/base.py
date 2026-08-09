@@ -15,18 +15,9 @@ logger = logging.getLogger(__name__)
 
 
 class BaseProvider(ABC):
-    """Invokes a Bedrock model via Langfuse-wrapped Converse calls.
-
-    Subclasses only customize how the user prompt is wrapped in ``messages``.
-    """
+    """Bedrock Converse provider. Subclasses wrap the user prompt in ``messages``."""
 
     def __init__(self, *, model_id: str, client: Any | None = None) -> None:
-        """Create a provider.
-
-        Args:
-            model_id: Bedrock model identifier.
-            client: Optional ``bedrock-runtime`` client (injected in tests).
-        """
         self._model_id = model_id
         self._client = client if client is not None else boto3.client("bedrock-runtime")
         logger.info("initialized provider class=%s model_id=%s", type(self).__name__, model_id)
@@ -41,15 +32,7 @@ class BaseProvider(ABC):
         """Return Converse ``messages`` for the user prompt."""
 
     def invoke(self, system_prompt: str, user_prompt: str) -> LLMCallResult:
-        """Call Bedrock Converse (traced with Langfuse) and return usage metadata.
-
-        Args:
-            system_prompt: System instruction for the model.
-            user_prompt: User / article text.
-
-        Returns:
-            Structured invocation result including token usage.
-        """
+        """Call Bedrock Converse and return text plus usage metadata."""
         return invoke_bedrock_converse(
             self._client,
             model_id=self._model_id,

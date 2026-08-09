@@ -1,4 +1,4 @@
-"""Typed results returned by the news-agent Lambda and CLI."""
+"""Typed results returned by the Lambda handler and CLI."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ class TokenUsage(BaseModel):
 
 
 class LLMCallResult(BaseModel):
-    """Raw outcome of a single Bedrock Converse invocation."""
+    """Outcome of a single Bedrock Converse invocation."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -67,7 +67,7 @@ class LLMCallResult(BaseModel):
 
 
 class ProcessResult(BaseModel):
-    """Well-defined news-agent response for Lambda and the CLI."""
+    """Public response returned by Lambda and the CLI."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -85,5 +85,5 @@ class ProcessResult(BaseModel):
     latency_ms: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize to the public Lambda / CLI JSON object."""
+        """Serialize to the public JSON object."""
         return self.model_dump(mode="json")

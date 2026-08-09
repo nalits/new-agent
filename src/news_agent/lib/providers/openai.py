@@ -14,5 +14,4 @@ class OpenAIProvider(BaseProvider):
 
     @override
     def _build_messages(self, prompt: str) -> list[dict[str, Any]]:
-        """Wrap ``prompt`` in the OpenAI Converse message shape."""
         return [{"role": "user", "content": prompt}]

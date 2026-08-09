@@ -91,55 +91,40 @@ class Settings(BaseSettings):
 
 
 def _format_config_error(exc: ValidationError) -> str:
-    """Turn a Pydantic validation error into a ConfigError message."""
     err = exc.errors()[0]
     loc = str(err["loc"][0]) if err["loc"] else "settings"
     return f"Invalid {loc.upper()}: {err['msg']}"
 
 
 def _fetch_secret_string(secret_id: str) -> str:
-    """Read a Langfuse secret key from AWS Secrets Manager.
-
-    Accepts either a plain string secret or a JSON object with ``secret_key`` /
-    ``LANGFUSE_SECRET_KEY``.
-    """
-    logger.info("fetching langfuse secret from secrets manager secret_id=%s", secret_id)
+    """Read a secret string, accepting plain text or a JSON object."""
+    logger.info("fetching secret from secrets manager secret_id=%s", secret_id)
     client = boto3.client("secretsmanager")
     response = client.get_secret_value(SecretId=secret_id)
     value = response.get("SecretString") or ""
     if not value:
-        logger.info("secrets manager returned an empty secret string")
         return ""
     if value[:1] not in "{[":
-        logger.info("secrets manager returned a plain-string secret")
         return value
     try:
         parsed = json.loads(value)
     except json.JSONDecodeError:
-        logger.info("secrets manager secret was not valid JSON")
         return ""
     if not isinstance(parsed, dict):
-        logger.info("secrets manager secret JSON was not an object")
         return ""
     secret = parsed.get("secret_key") or parsed.get("LANGFUSE_SECRET_KEY") or ""
-    if not isinstance(secret, str):
-        logger.info("secrets manager secret key field was not a string")
-        return ""
-    logger.info("loaded langfuse secret key from secrets manager JSON")
-    return secret
+    return secret if isinstance(secret, str) else ""
 
 
 def _load_langfuse_secret_key(secret_arn: str) -> str:
-    """Load the Langfuse secret key from Secrets Manager when an ARN is set."""
     try:
         return _fetch_secret_string(secret_arn)
     except (BotoCoreError, ClientError) as exc:
-        logger.info("failed to read langfuse secret from secrets manager error=%s", exc)
+        logger.info("failed to read secret from secrets manager error=%s", exc)
         return ""
 
 
 def _load_settings() -> Settings:
-    """Build :class:`Settings` from the current process environment."""
     logger.info("loading runtime settings from environment")
     try:
         settings = Settings()
@@ -150,26 +135,18 @@ def _load_settings() -> Settings:
         settings = settings.model_copy(
             update={"langfuse_secret_key": _load_langfuse_secret_key(settings.langfuse_secret_arn)}
         )
-    else:
-        logger.info("LANGFUSE_SECRET_ARN unset; using LANGFUSE_SECRET_KEY env fallback")
 
     logger.info(
-        "settings loaded provider=%s model_id=%s langfuse_enabled=%s "
-        "fetch_timeout_seconds=%s fetch_user_agent=%s",
+        "settings loaded provider=%s model_id=%s tracing_enabled=%s fetch_timeout_seconds=%s",
         settings.llm_provider.value,
         settings.llm_model_id,
         settings.langfuse_enabled,
         settings.fetch_timeout_seconds,
-        settings.fetch_user_agent,
     )
     return settings
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Return cached runtime settings.
-
-    The cache is per process (warm Lambda container). Call
-    :func:`get_settings.cache_clear` from tests after changing the environment.
-    """
+    """Return cached runtime settings. Clear the cache in tests after env changes."""
     return _load_settings()
