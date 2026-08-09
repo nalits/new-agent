@@ -192,8 +192,9 @@ sam build
 sam deploy
 ```
 
-Replace the `s3_bucket` placeholder in `samconfig.yaml` with a bucket in your
-account used to stage SAM artifacts.
+SAM creates a managed S3 bucket for deployment artifacts automatically
+(`resolve_s3`). The CloudFormation stack creates the Lambda function, IAM role,
+X-Ray tracing, and CloudWatch Logs.
 
 Deployment CI/CD is in [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml),
 which runs on pushes to `main`. Before it will work, set the following

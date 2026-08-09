@@ -13,7 +13,7 @@ default:
             cached: true
             parallel: true
             stack_name: news-agent
-            s3_bucket: news-agent-deployments
+            resolve_s3: true
             s3_prefix: news-agent
             region: eu-west-2
             capabilities:

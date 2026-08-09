@@ -97,5 +97,7 @@ sam build
 sam deploy
 ```
 
-The function uses an explicit IAM role that grants `bedrock:InvokeModel` for
-the `nvidia.*`, `anthropic.*`, and `us.openai.*` model families.
+SAM creates a managed S3 bucket for deployment artifacts automatically
+(`resolve_s3`). The stack creates the Lambda function, IAM role, X-Ray tracing,
+and CloudWatch Logs. The function role grants `bedrock:InvokeModel` for the
+`nvidia.*`, `anthropic.*`, and `us.openai.*` model families.
