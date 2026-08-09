@@ -6,7 +6,7 @@
 [![Ruff][ruff-badge]](https://github.com/astral-sh/ruff)
 [![Type checked with mypy][mypy-badge]](https://mypy-lang.org/)
 
-[github-actions-badge]: https://github.com/your-org/news-agent/actions/workflows/ci.yml/badge.svg
+[github-actions-badge]: https://github.com/your-org/news-agent/actions/workflows/deploy.yml/badge.svg
 [uv-badge]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json
 [nox-badge]: https://img.shields.io/badge/%F0%9F%A6%8A-Nox-D85E00.svg
 [ruff-badge]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json
@@ -165,12 +165,6 @@ mypy is configured in [`pyproject.toml`](./pyproject.toml) and runs in strict mo
 ```shell
 uv run nox -s type_check
 ```
-
-# Continuous Integration
-
-Continuous integration is provided by [GitHub Actions](https://github.com/features/actions) in
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml), running tests, linting, type checking and
-docs for every push and pull request.
 
 # Lambda Deployment (SAM CLI)
 
