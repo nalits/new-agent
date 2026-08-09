@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_LLM_MODEL_ID = "nvidia.nemotron-nano-9b-v2"
 DEFAULT_FETCH_TIMEOUT_SECONDS = 15.0
 DEFAULT_FETCH_USER_AGENT = "news-agent/1.0"
+DEFAULT_NEWS_S3_PREFIX = "news"
 
 
 class Settings(BaseSettings):
@@ -34,8 +35,11 @@ class Settings(BaseSettings):
     langfuse_base_url: str = ""
     fetch_timeout_seconds: float = Field(default=DEFAULT_FETCH_TIMEOUT_SECONDS, gt=0)
     fetch_user_agent: str = DEFAULT_FETCH_USER_AGENT
+    news_s3_bucket: str = ""
+    news_s3_prefix: str = DEFAULT_NEWS_S3_PREFIX
     summary_system_prompt: str | None = None
     sentiment_system_prompt: str | None = None
+    news_classify_system_prompt: str | None = None
 
     @field_validator("llm_provider", mode="before")
     @classmethod
@@ -62,11 +66,19 @@ class Settings(BaseSettings):
             return DEFAULT_FETCH_TIMEOUT_SECONDS
         return value
 
+    @field_validator("news_s3_prefix", mode="before")
+    @classmethod
+    def _blank_prefix_to_default(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip():
+            return value.strip().strip("/")
+        return DEFAULT_NEWS_S3_PREFIX
+
     @field_validator(
         "langfuse_secret_arn",
         "langfuse_secret_key",
         "langfuse_public_key",
         "langfuse_base_url",
+        "news_s3_bucket",
         mode="before",
     )
     @classmethod
@@ -75,7 +87,12 @@ class Settings(BaseSettings):
             return ""
         return value.strip() if isinstance(value, str) else value
 
-    @field_validator("summary_system_prompt", "sentiment_system_prompt", mode="before")
+    @field_validator(
+        "summary_system_prompt",
+        "sentiment_system_prompt",
+        "news_classify_system_prompt",
+        mode="before",
+    )
     @classmethod
     def _blank_prompt_to_none(cls, value: object) -> object:
         if value is None or (isinstance(value, str) and not value.strip()):

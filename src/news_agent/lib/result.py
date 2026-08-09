@@ -20,6 +20,29 @@ class LLMInput(BaseModel):
     user: str
 
 
+class NewsClassification(BaseModel):
+    """Whether the input is a news article."""
+
+    model_config = ConfigDict(frozen=True)
+
+    is_news: bool
+    rationale: str = Field(min_length=1)
+
+    @field_validator("is_news", mode="before")
+    @classmethod
+    def _require_bool(cls, value: object) -> object:
+        if isinstance(value, bool):
+            return value
+        raise ValueError("is_news must be a boolean")
+
+    @field_validator("rationale", mode="before")
+    @classmethod
+    def _strip_rationale(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
 class SentimentOutput(BaseModel):
     """Structured sentiment analysis returned when ``mode`` is ``sentiment``."""
 
@@ -83,6 +106,8 @@ class ProcessResult(BaseModel):
     provider: LLMProvider
     stop_reason: str | None = None
     latency_ms: int | None = None
+    is_news: bool | None = None
+    s3_uri: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to the public JSON object."""

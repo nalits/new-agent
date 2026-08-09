@@ -39,6 +39,8 @@ def test_process_result_to_dict_with_sentiment_output() -> None:
         "provider": "claude",
         "stop_reason": None,
         "latency_ms": None,
+        "is_news": None,
+        "s3_uri": None,
     }
 
 

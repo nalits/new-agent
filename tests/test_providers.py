@@ -15,6 +15,7 @@ from news_agent.lib.providers.parsing import (
     extract_text,
     extract_usage,
     parse_json_response,
+    parse_news_classification,
     parse_sentiment_response,
 )
 from news_agent.lib.result import TokenUsage
@@ -181,6 +182,29 @@ def test_parse_sentiment_response_valid() -> None:
 def test_parse_sentiment_response_invalid(raw: str) -> None:
     with pytest.raises(LLMResponseError):
         parse_sentiment_response(raw)
+
+
+def test_parse_news_classification_valid() -> None:
+    parsed = parse_news_classification(
+        '{"is_news": true, "rationale": "Reports quarterly earnings"}'
+    )
+    assert parsed.is_news is True
+    assert parsed.rationale == "Reports quarterly earnings"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"is_news": "yes", "rationale": "Unclear"}',
+        '{"is_news": 1, "rationale": "ok"}',
+        '{"is_news": true, "rationale": "  "}',
+        '{"is_news": true, "rationale": 12}',
+        '{"rationale": "missing flag"}',
+    ],
+)
+def test_parse_news_classification_invalid(raw: str) -> None:
+    with pytest.raises(LLMResponseError):
+        parse_news_classification(raw)
 
 
 def _patch_boto3_client(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -37,6 +37,19 @@ Globals:
             LogFormat: JSON
 
 Resources:
+    NewsAgentArchiveBucket:
+        Type: AWS::S3::Bucket
+        Properties:
+            BucketEncryption:
+                ServerSideEncryptionConfiguration:
+                    - ServerSideEncryptionByDefault:
+                          SSEAlgorithm: AES256
+            PublicAccessBlockConfiguration:
+                BlockPublicAcls: true
+                BlockPublicPolicy: true
+                IgnorePublicAcls: true
+                RestrictPublicBuckets: true
+
     NewsAgentDependencies:
         Type: AWS::Serverless::LayerVersion
         Properties:
@@ -78,6 +91,9 @@ Resources:
                             Action: secretsmanager:GetSecretValue
                             Resource:
                                 - !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:langfuse*"
+                          - Effect: Allow
+                            Action: s3:PutObject
+                            Resource: !Sub "${NewsAgentArchiveBucket.Arn}/*"
             ManagedPolicyArns:
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
@@ -99,6 +115,7 @@ Resources:
                     LANGFUSE_SECRET_ARN: !Ref LangfuseSecretArn
                     LANGFUSE_PUBLIC_KEY: !Ref LangfusePublicKey
                     LANGFUSE_BASE_URL: !Ref LangfuseBaseUrl
+                    NEWS_S3_BUCKET: !Ref NewsAgentArchiveBucket
 
 Outputs:
     NewsAgentFunction:
@@ -110,3 +127,6 @@ Outputs:
     NewsAgentDependencies:
         Description: Lambda layer ARN for third-party Python dependencies
         Value: !Ref NewsAgentDependencies
+    NewsAgentArchiveBucket:
+        Description: S3 bucket for archived news articles
+        Value: !Ref NewsAgentArchiveBucket

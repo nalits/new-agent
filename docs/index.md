@@ -46,7 +46,8 @@ print(result.output, result.input_tokens_used, result.output_tokens_used)
 | `text` | string | *or* `url` | required    |
 | `url`  | string | *or* `text`| not allowed |
 
-`mode` is `summary` or `sentiment`.
+`mode` is `summary` or `sentiment`. Summary classifies news first; news is
+archived to S3 (``.html`` for a URL, ``.txt`` for inline text) then summarized.
 
 ## Response
 
@@ -64,6 +65,8 @@ print(result.output, result.input_tokens_used, result.output_tokens_used)
 | `provider`            | string           | `nvidia`, `claude`, or `openai` |
 | `stop_reason`         | string \| null   | why generation stopped |
 | `latency_ms`          | number \| null   | model latency |
+| `is_news`             | bool \| null     | summary only |
+| `s3_uri`              | string \| null   | archived S3 object when news |
 
 ## Configuration
 
@@ -75,6 +78,9 @@ print(result.output, result.input_tokens_used, result.output_tokens_used)
 | `FETCH_USER_AGENT`         | `news-agent/1.0`             | fetch User-Agent |
 | `SUMMARY_SYSTEM_PROMPT`    | _(built-in)_                 | summary prompt override |
 | `SENTIMENT_SYSTEM_PROMPT`  | _(built-in)_                 | sentiment prompt override |
+| `NEWS_CLASSIFY_SYSTEM_PROMPT` | _(built-in)_              | news vs not-news prompt override |
+| `NEWS_S3_BUCKET`           | _(empty)_                    | archive bucket (set by deploy) |
+| `NEWS_S3_PREFIX`           | `news`                       | S3 key prefix |
 | `AWS_REGION`               | boto3 defaults               | AWS region |
 | `LANGFUSE_SECRET_ARN`      | _(empty)_                    | Secrets Manager secret for tracing |
 | `LANGFUSE_PUBLIC_KEY`      | _(empty)_                    | tracing public key |

@@ -7,6 +7,7 @@ from news_agent.config import (
     DEFAULT_FETCH_TIMEOUT_SECONDS,
     DEFAULT_FETCH_USER_AGENT,
     DEFAULT_LLM_MODEL_ID,
+    DEFAULT_NEWS_S3_PREFIX,
     Settings,
     get_settings,
 )
@@ -25,6 +26,9 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("FETCH_USER_AGENT", raising=False)
     monkeypatch.delenv("SUMMARY_SYSTEM_PROMPT", raising=False)
     monkeypatch.delenv("SENTIMENT_SYSTEM_PROMPT", raising=False)
+    monkeypatch.delenv("NEWS_CLASSIFY_SYSTEM_PROMPT", raising=False)
+    monkeypatch.delenv("NEWS_S3_BUCKET", raising=False)
+    monkeypatch.delenv("NEWS_S3_PREFIX", raising=False)
 
     settings = get_settings()
 
@@ -38,6 +42,9 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.fetch_user_agent == DEFAULT_FETCH_USER_AGENT
     assert settings.summary_system_prompt is None
     assert settings.sentiment_system_prompt is None
+    assert settings.news_classify_system_prompt is None
+    assert settings.news_s3_bucket == ""
+    assert settings.news_s3_prefix == DEFAULT_NEWS_S3_PREFIX
     assert settings.langfuse_enabled is False
 
 
@@ -52,6 +59,9 @@ def test_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FETCH_USER_AGENT", "news-agent-test/2.0")
     monkeypatch.setenv("SUMMARY_SYSTEM_PROMPT", "Summarize briefly.")
     monkeypatch.setenv("SENTIMENT_SYSTEM_PROMPT", "Classify sentiment.")
+    monkeypatch.setenv("NEWS_CLASSIFY_SYSTEM_PROMPT", "Is this news?")
+    monkeypatch.setenv("NEWS_S3_BUCKET", "news-archive")
+    monkeypatch.setenv("NEWS_S3_PREFIX", "articles")
 
     settings = get_settings()
 
@@ -64,6 +74,9 @@ def test_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.fetch_user_agent == "news-agent-test/2.0"
     assert settings.summary_system_prompt == "Summarize briefly."
     assert settings.sentiment_system_prompt == "Classify sentiment."
+    assert settings.news_classify_system_prompt == "Is this news?"
+    assert settings.news_s3_bucket == "news-archive"
+    assert settings.news_s3_prefix == "articles"
     assert settings.langfuse_enabled is True
 
 
@@ -72,11 +85,13 @@ def test_blank_env_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_MODEL_ID", "")
     monkeypatch.setenv("FETCH_USER_AGENT", "   ")
     monkeypatch.setenv("FETCH_TIMEOUT_SECONDS", "")
+    monkeypatch.setenv("NEWS_S3_PREFIX", "  ")
     settings = get_settings()
     assert settings.llm_provider is LLMProvider.NVIDIA
     assert settings.llm_model_id == DEFAULT_LLM_MODEL_ID
     assert settings.fetch_user_agent == DEFAULT_FETCH_USER_AGENT
     assert settings.fetch_timeout_seconds == DEFAULT_FETCH_TIMEOUT_SECONDS
+    assert settings.news_s3_prefix == DEFAULT_NEWS_S3_PREFIX
 
 
 def test_settings_accepts_provider_enum() -> None:

@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from news_agent.errors import LLMResponseError
-from news_agent.lib.result import SentimentOutput, TokenUsage
+from news_agent.lib.result import NewsClassification, SentimentOutput, TokenUsage
 
 logger = logging.getLogger(__name__)
 
@@ -103,4 +103,15 @@ def parse_sentiment_response(text: str) -> SentimentOutput:
     except ValidationError as exc:
         raise LLMResponseError(
             f"LLM sentiment response was invalid: {exc.errors()[0]['msg']}"
+        ) from exc
+
+
+def parse_news_classification(text: str) -> NewsClassification:
+    """Parse and validate a news-classification JSON object from LLM text."""
+    parsed = parse_json_response(text)
+    try:
+        return NewsClassification.model_validate(parsed)
+    except ValidationError as exc:
+        raise LLMResponseError(
+            f"LLM news classification was invalid: {exc.errors()[0]['msg']}"
         ) from exc

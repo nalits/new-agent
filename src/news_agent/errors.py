@@ -23,3 +23,7 @@ class UnsupportedProviderError(NewsAgentError):
 
 class ConfigError(NewsAgentError):
     """Raised when environment configuration is missing or invalid."""
+
+
+class StorageError(NewsAgentError):
+    """Raised when a news article cannot be archived to S3."""

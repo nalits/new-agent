@@ -6,6 +6,7 @@ from news_agent.errors import (
     FetchError,
     InvalidPayloadError,
     LLMResponseError,
+    StorageError,
     UnsupportedProviderError,
 )
 from news_agent.lib.news import process_payload
@@ -24,6 +25,7 @@ __all__ = [
     "ProcessResult",
     "SentimentLabel",
     "SentimentOutput",
+    "StorageError",
     "UnsupportedProviderError",
     "process_payload",
 ]
