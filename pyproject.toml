@@ -27,6 +27,8 @@ dependencies = [
     "boto3",
     "httpx",
     "langfuse",
+    "pydantic",
+    "pydantic-settings",
     "rich",
     "typer",
     "typing_extensions",

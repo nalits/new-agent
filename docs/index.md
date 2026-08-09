@@ -54,6 +54,7 @@ To use `news-agent` as a library within your project:
 from news_agent import process_payload
 
 result = process_payload({"mode": "summary", "text": "Some news text"})
+print(result.output, result.input_tokens_used, result.output_tokens_used)
 ```
 
 ## Payload Schema
@@ -66,25 +67,46 @@ result = process_payload({"mode": "summary", "text": "Some news text"})
 
 `mode` must be `summary` or `sentiment`.
 
+## Response Schema
+
+| Field                 | Type            | Description |
+|-----------------------|-----------------|-------------|
+| `mode`                | string          | `summary` or `sentiment`. |
+| `source`              | string          | `text` if inline, `url` if fetched. |
+| `url`                 | string \| null  | Source URL when `source` is `url`. |
+| `llm_input`           | object          | `{ "system": "...", "user": "..." }` sent to Bedrock. |
+| `output`              | string \| object | Summary text, or sentiment `{sentiment, confidence, rationale}`. |
+| `input_tokens_used`   | number          | Prompt tokens reported by Bedrock. |
+| `output_tokens_used`  | number          | Completion tokens reported by Bedrock. |
+| `total_tokens_used`   | number          | Combined token count. |
+| `model_id`            | string          | Bedrock model ID. |
+| `provider`            | string          | `nvidia`, `claude`, or `openai`. |
+| `stop_reason`         | string \| null  | Why generation stopped, when known. |
+| `latency_ms`          | number \| null  | Bedrock-reported model latency. |
+
 ## Configuration
 
 Runtime settings are read from environment variables, so the same code works in
 the CLI and in Lambda:
 
-| Variable               | Default                      | Description                                      |
-|------------------------|------------------------------|--------------------------------------------------|
-| `LLM_PROVIDER`         | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
-| `LLM_MODEL_ID`         | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
-| `AWS_REGION`           | boto3 defaults               | AWS region for Bedrock (deploy uses `eu-west-2`). |
-| `LANGFUSE_SECRET_ARN`  | `news-agent/langfuse`        | Secrets Manager name or ARN for the Langfuse secret key. |
-| `LANGFUSE_PUBLIC_KEY`  | _(empty)_                    | Langfuse public key.                             |
-| `LANGFUSE_BASE_URL`    | _(empty)_                    | Langfuse base URL, e.g. `https://langfuse.example.com`. |
+| Variable                   | Default                      | Description                                      |
+|----------------------------|------------------------------|--------------------------------------------------|
+| `LLM_PROVIDER`             | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
+| `LLM_MODEL_ID`             | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
+| `FETCH_TIMEOUT_SECONDS`    | `15`                         | HTTP timeout when fetching an article URL.       |
+| `FETCH_USER_AGENT`         | `news-agent/1.0`             | User-Agent used for article fetches.             |
+| `SUMMARY_SYSTEM_PROMPT`    | _(built-in)_                 | Optional override for the summary system prompt. |
+| `SENTIMENT_SYSTEM_PROMPT`  | _(built-in)_                 | Optional override for the sentiment system prompt. |
+| `AWS_REGION`               | boto3 defaults               | AWS region for Bedrock (deploy uses `eu-west-2`). |
+| `LANGFUSE_SECRET_ARN`      | _(empty)_                    | Secrets Manager name or ARN for the Langfuse secret key. |
+| `LANGFUSE_PUBLIC_KEY`      | _(empty)_                    | Langfuse public key.                             |
+| `LANGFUSE_BASE_URL`        | _(empty)_                    | Langfuse host, e.g. `https://fuse.nalits.com`.   |
 
-Prompts, Bedrock invokes, Bedrock outputs, and summary/sentiment results are written to
-CloudWatch Logs. The Langfuse secret key is read at runtime from Secrets Manager
-(`LANGFUSE_SECRET_ARN`); public key and base URL stay as Lambda environment variables.
-When secret, public key, and base URL are all present, the LLM call is also traced to
-that Langfuse instance.
+Each processing step is written to CloudWatch Logs at `INFO`. The Langfuse secret key
+is read at runtime from Secrets Manager (`LANGFUSE_SECRET_ARN`); public key and base
+URL stay as Lambda environment variables. When all three are set, every Bedrock
+`converse` call runs inside a Langfuse `generation` (parent span `news-agent`) and
+is flushed to `LANGFUSE_BASE_URL` before the Lambda returns.
 
 !!! note
 

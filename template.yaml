@@ -36,7 +36,7 @@ Resources:
                           - Effect: Allow
                             Action: secretsmanager:GetSecretValue
                             Resource:
-                                - !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:news-agent/langfuse*"
+                                - !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:langfuse*"
             ManagedPolicyArns:
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
                 - !Sub "arn:${AWS::Partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
@@ -54,8 +54,8 @@ Resources:
                 Variables:
                     LLM_PROVIDER: nvidia
                     LLM_MODEL_ID: nvidia.nemotron-nano-9b-v2
-                    LANGFUSE_SECRET_ARN: news-agent/langfuse
-                    LANGFUSE_PUBLIC_KEY: "pk-lf-10f8cc32-12ce-4de8-8512-2a3529f8129e"
+                    LANGFUSE_SECRET_ARN: arn:aws:secretsmanager:eu-west-2:375830148795:secret:langfuse-26nI0L
+                    LANGFUSE_PUBLIC_KEY: "pk-lf-bce07617-c236-48a1-ac05-91d80faab05a"
                     LANGFUSE_BASE_URL: "https://fuse.nalits.com"
 
 Outputs:

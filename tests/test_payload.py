@@ -1,7 +1,9 @@
+from pydantic import BaseModel, ValidationError
 import pytest
 
+from news_agent.enums import Mode
 from news_agent.errors import InvalidPayloadError
-from news_agent.lib.payload import Mode, Payload, parse_payload
+from news_agent.lib.payload import Payload, _format_payload_error, parse_payload
 
 
 def test_parse_summary_with_text() -> None:
@@ -61,3 +63,17 @@ def test_parse_invalid_mode() -> None:
 def test_parse_non_string_fields(raw: dict[str, object]) -> None:
     with pytest.raises(InvalidPayloadError, match="must be a non-empty string"):
         parse_payload(raw)
+
+
+def test_parse_explicit_null_url() -> None:
+    payload = parse_payload({"mode": "summary", "text": "Some news", "url": None})
+    assert payload.url is None
+
+
+def test_format_payload_error_fallback() -> None:
+    class Dummy(BaseModel):
+        count: int
+
+    with pytest.raises(ValidationError) as exc_info:
+        Dummy.model_validate({"count": "x"})
+    assert "integer" in _format_payload_error(exc_info.value)

@@ -57,28 +57,56 @@ uv lock --upgrade
 `mode` must be one of:
 
 - `summary` — summarize the news text, or fetch and summarize the article at `url`.
-- `sentiment` — analyze sentiment of `text` only; returns a JSON object with
+- `sentiment` — analyze sentiment of `text` only; `output` is a JSON object with
   `sentiment`, `confidence`, and `rationale`.
+
+## Response Schema
+
+Lambda and the CLI return the same JSON object (`ProcessResult.to_dict()`):
+
+| Field                 | Type            | Description |
+|-----------------------|-----------------|-------------|
+| `mode`                | string          | `summary` or `sentiment`. |
+| `source`              | string          | `text` if inline, `url` if fetched. |
+| `url`                 | string \| null  | Source URL when `source` is `url`. |
+| `llm_input`           | object          | `{ "system": "...", "user": "..." }` sent to Bedrock. |
+| `output`              | string \| object | Summary text, or sentiment `{sentiment, confidence, rationale}`. |
+| `input_tokens_used`   | number          | Prompt tokens reported by Bedrock. |
+| `output_tokens_used`  | number          | Completion tokens reported by Bedrock. |
+| `total_tokens_used`   | number          | `input + output` (or Bedrock's total). |
+| `model_id`            | string          | Bedrock model ID. |
+| `provider`            | string          | `nvidia`, `claude`, or `openai`. |
+| `stop_reason`         | string \| null  | Converse `stopReason` (e.g. `end_turn`, `max_tokens`). |
+| `latency_ms`          | number \| null  | Bedrock-reported model latency. |
+
+`stop_reason` is useful to detect truncated completions (`max_tokens`). `model_id` /
+`provider` make runs reproducible. `source` / `url` distinguish fetched articles from
+inline text. Lambda `aws_request_id` is logged but not duplicated in the body (CloudWatch
+and X-Ray already carry it).
 
 ## Configuration
 
 Runtime settings are read from environment variables so the same code works in
 the CLI and in Lambda:
 
-| Variable               | Default                      | Description                                      |
-|------------------------|------------------------------|--------------------------------------------------|
-| `LLM_PROVIDER`         | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
-| `LLM_MODEL_ID`         | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
-| `AWS_REGION`           | boto3 defaults               | AWS region used by boto3 (deploy uses `eu-west-2`). |
-| `LANGFUSE_SECRET_ARN`  | `news-agent/langfuse`        | Secrets Manager name or ARN for the Langfuse secret key. |
-| `LANGFUSE_PUBLIC_KEY`  | _(empty)_                    | Langfuse public key.                             |
-| `LANGFUSE_BASE_URL`    | _(empty)_                    | Langfuse base URL, e.g. `https://langfuse.example.com`. |
+| Variable                   | Default                      | Description                                      |
+|----------------------------|------------------------------|--------------------------------------------------|
+| `LLM_PROVIDER`             | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
+| `LLM_MODEL_ID`             | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
+| `FETCH_TIMEOUT_SECONDS`    | `15`                         | HTTP timeout when fetching an article URL.       |
+| `FETCH_USER_AGENT`         | `news-agent/1.0`             | User-Agent used for article fetches.             |
+| `SUMMARY_SYSTEM_PROMPT`    | _(built-in)_                 | Optional override for the summary system prompt. |
+| `SENTIMENT_SYSTEM_PROMPT`  | _(built-in)_                 | Optional override for the sentiment system prompt. |
+| `AWS_REGION`               | boto3 defaults               | AWS region used by boto3 (deploy uses `eu-west-2`). |
+| `LANGFUSE_SECRET_ARN`      | _(empty)_                    | Secrets Manager name or ARN for the Langfuse secret key. |
+| `LANGFUSE_PUBLIC_KEY`      | _(empty)_                    | Langfuse public key.                             |
+| `LANGFUSE_BASE_URL`        | _(empty)_                    | Langfuse host, e.g. `https://fuse.nalits.com`.   |
 
-Prompts, Bedrock invokes, Bedrock outputs, and summary/sentiment results are written to
-CloudWatch Logs. The Langfuse secret key is read at runtime from Secrets Manager
-(`LANGFUSE_SECRET_ARN`); public key and base URL stay as Lambda environment variables.
-When secret, public key, and base URL are all present, the LLM call is also traced to
-that Langfuse instance.
+Each processing step is written to CloudWatch Logs at `INFO`. The Langfuse secret key
+is read at runtime from Secrets Manager (`LANGFUSE_SECRET_ARN`); public key and base
+URL stay as Lambda environment variables. When all three are set, every Bedrock
+`converse` call runs inside a Langfuse `generation` (parent span `news-agent`) and
+is flushed to `LANGFUSE_BASE_URL` before the Lambda returns.
 
 > [!NOTE]
 > NVIDIA Nemotron Nano 9B v2 is available in-region in `eu-west-2` (London).
@@ -92,7 +120,8 @@ that Langfuse instance.
 
 The `news_agent.lib.providers` package abstracts Amazon Bedrock model access:
 
-- `base.BaseProvider` — calls Bedrock's `converse` API; subclasses only
+- `base.BaseProvider` — calls Bedrock's `converse` API via
+  `observe.invoke_bedrock_converse` (Langfuse generation wrap); subclasses only
   customize message construction.
 - `nvidia.NvidiaProvider` — NVIDIA Nemotron models (`nvidia.*`).
 - `claude.ClaudeProvider` — Anthropic Claude models (`anthropic.*`).
@@ -165,7 +194,7 @@ as [mypy](http://mypy-lang.org/) to check that functions are used with the corre
 runtime.
 
 ```python
-def process_payload(raw: dict[str, object]) -> dict[str, object]:
+def process_payload(raw: dict[str, object]) -> ProcessResult:
     ...
 ```
 
@@ -215,9 +244,10 @@ repository variables and secrets:
 ## Lambda Entry Point
 
 [`src/news_agent/handler.py`](./src/news_agent/handler.py) exposes
-`lambda_handler(event, context)`, which delegates to the pure `dict -> dict`
-function `news_agent.lib.news.process_payload()`. Keeping the core logic free
-of Lambda plumbing makes it fully unit-testable.
+`lambda_handler(event, context)`, which delegates to
+`news_agent.lib.news.process_payload()` and returns
+`ProcessResult.to_dict()`. Keeping the core logic free of Lambda plumbing
+makes it fully unit-testable.
 
 # Documentation
 
@@ -237,6 +267,7 @@ news-agent
 │       ├── __init__.py
 │       ├── cli.py
 │       ├── config.py
+│       ├── enums.py
 │       ├── errors.py
 │       ├── handler.py
 │       └── lib
@@ -244,6 +275,8 @@ news-agent
 │           ├── news.py
 │           ├── observe.py
 │           ├── payload.py
+│           ├── prompts.py
+│           ├── result.py
 │           └── providers
 │               ├── __init__.py
 │               ├── base.py

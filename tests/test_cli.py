@@ -2,16 +2,32 @@ import pytest
 from typer.testing import CliRunner
 
 from news_agent.cli import app
+from news_agent.enums import LLMProvider, Mode
+from news_agent.lib.result import LLMInput, ProcessResult
 
 
 def test_summary_success(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "news_agent.cli.process_payload",
-        lambda raw: {"mode": "summary", "result": "A concise summary."},
+        lambda raw: ProcessResult(
+            mode=Mode.SUMMARY,
+            source="text",
+            url=None,
+            llm_input=LLMInput(system="sys", user="Some news"),
+            output="A concise summary.",
+            input_tokens_used=10,
+            output_tokens_used=20,
+            total_tokens_used=30,
+            model_id="nvidia.nemotron-nano-9b-v2",
+            provider=LLMProvider.NVIDIA,
+            stop_reason="end_turn",
+            latency_ms=50,
+        ),
     )
     result = CliRunner().invoke(app, ['{"mode": "summary", "text": "Some news"}'])
     assert result.exit_code == 0
-    assert '"result": "A concise summary."' in result.output
+    assert '"output": "A concise summary."' in result.output
+    assert '"input_tokens_used": 10' in result.output
 
 
 def test_invalid_json() -> None:

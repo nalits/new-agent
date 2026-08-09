@@ -2,8 +2,12 @@
 #    uv export --frozen --no-default-groups --no-hashes --no-emit-project --output-file src/requirements.txt
 annotated-doc==0.0.4
     # via typer
+annotated-types==0.8.0
+    # via pydantic
 anyio==4.14.2
     # via httpx
+backoff==2.2.1
+    # via langfuse
 boto3==1.43.67
     # via news-agent
 botocore==1.43.67
@@ -14,32 +18,81 @@ certifi==2026.6.17
     # via
     #   httpcore
     #   httpx
+    #   requests
+charset-normalizer==3.4.7
+    # via requests
 colorama==0.4.6 ; sys_platform == 'win32'
     # via typer
 exceptiongroup==1.3.1 ; python_full_version < '3.11'
     # via anyio
+googleapis-common-protos==1.75.1
+    # via opentelemetry-exporter-otlp-proto-http
 h11==0.16.0
     # via httpcore
 httpcore==1.0.9
     # via httpx
 httpx==0.28.1
-    # via news-agent
+    # via
+    #   langfuse
+    #   news-agent
 idna==3.18
     # via
     #   anyio
     #   httpx
+    #   requests
 jmespath==1.1.0
     # via
     #   boto3
     #   botocore
+langfuse==4.14.3
+    # via news-agent
 markdown-it-py==4.2.0
     # via rich
 mdurl==0.1.2
     # via markdown-it-py
+opentelemetry-api==1.44.0
+    # via
+    #   langfuse
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+opentelemetry-exporter-otlp-proto-common==1.44.0
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-http==1.44.0
+    # via langfuse
+opentelemetry-proto==1.44.0
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.44.0
+    # via
+    #   langfuse
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-semantic-conventions==0.65b0
+    # via opentelemetry-sdk
+packaging==26.2
+    # via langfuse
+protobuf==7.35.1
+    # via
+    #   googleapis-common-protos
+    #   opentelemetry-proto
+pydantic==2.13.4
+    # via
+    #   langfuse
+    #   news-agent
+    #   pydantic-settings
+pydantic-core==2.46.4
+    # via pydantic
+pydantic-settings==2.15.0
+    # via news-agent
 pygments==2.20.0
     # via rich
 python-dateutil==2.9.0.post0
     # via botocore
+python-dotenv==1.2.2
+    # via pydantic-settings
+requests==2.34.2
+    # via opentelemetry-exporter-otlp-proto-http
 rich==15.0.0
     # via
     #   news-agent
@@ -52,9 +105,25 @@ six==1.17.0
     # via python-dateutil
 typer==0.26.8
     # via news-agent
-typing-extensions==4.15.0 ; python_full_version < '3.13'
+typing-extensions==4.15.0
     # via
     #   anyio
     #   exceptiongroup
+    #   news-agent
+    #   opentelemetry-api
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+    #   pydantic
+    #   pydantic-core
+    #   typing-inspection
+typing-inspection==0.4.2
+    # via
+    #   pydantic
+    #   pydantic-settings
 urllib3==2.7.0
-    # via botocore
+    # via
+    #   botocore
+    #   requests
+wrapt==2.3.0
+    # via langfuse

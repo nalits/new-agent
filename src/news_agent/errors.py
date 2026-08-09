@@ -19,3 +19,7 @@ class LLMResponseError(NewsAgentError):
 
 class UnsupportedProviderError(NewsAgentError):
     """Raised when an unknown LLM provider is requested."""
+
+
+class ConfigError(NewsAgentError):
+    """Raised when environment configuration is missing or invalid."""

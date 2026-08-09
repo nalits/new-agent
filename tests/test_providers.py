@@ -2,13 +2,22 @@ from typing import Any
 
 import pytest
 
+from news_agent.enums import LLMProvider
 from news_agent.errors import LLMResponseError, UnsupportedProviderError
 from news_agent.lib.providers.base import BaseProvider
 from news_agent.lib.providers.claude import ClaudeProvider
 from news_agent.lib.providers.factory import create_provider
 from news_agent.lib.providers.nvidia import NvidiaProvider
 from news_agent.lib.providers.openai import OpenAIProvider
-from news_agent.lib.providers.parsing import extract_text, parse_json_response
+from news_agent.lib.providers.parsing import (
+    extract_latency_ms,
+    extract_stop_reason,
+    extract_text,
+    extract_usage,
+    parse_json_response,
+    parse_sentiment_response,
+)
+from news_agent.lib.result import TokenUsage
 
 
 class FakeClient:
@@ -22,7 +31,12 @@ class FakeClient:
 
 
 def _text_response(text: str) -> dict[str, Any]:
-    return {"output": {"message": {"content": [{"type": "text", "text": text}]}}}
+    return {
+        "output": {"message": {"content": [{"type": "text", "text": text}]}},
+        "stopReason": "end_turn",
+        "usage": {"inputTokens": 10, "outputTokens": 20, "totalTokens": 30},
+        "metrics": {"latencyMs": 50},
+    }
 
 
 def test_claude_provider_invoke() -> None:
@@ -31,7 +45,10 @@ def test_claude_provider_invoke() -> None:
 
     result = provider.invoke("Be concise.", "Article text")
 
-    assert result == "The summary."
+    assert result.text == "The summary."
+    assert result.usage == TokenUsage(input_tokens=10, output_tokens=20, total_tokens=30)
+    assert result.stop_reason == "end_turn"
+    assert result.latency_ms == 50
     assert client.calls == [
         {
             "modelId": "anthropic.claude-3",
@@ -47,7 +64,7 @@ def test_openai_provider_invoke() -> None:
 
     result = provider.invoke("Be concise.", "Article text")
 
-    assert result == "The summary."
+    assert result.text == "The summary."
     assert client.calls[0]["messages"] == [{"role": "user", "content": "Article text"}]
 
 
@@ -57,7 +74,8 @@ def test_nvidia_provider_invoke() -> None:
 
     result = provider.invoke("Be concise.", "Article text")
 
-    assert result == "The summary."
+    assert result.text == "The summary."
+    assert result.model_id == "nvidia.nemotron-nano-9b-v2"
     assert client.calls == [
         {
             "modelId": "nvidia.nemotron-nano-9b-v2",
@@ -95,6 +113,31 @@ def test_extract_text_handles_mixed_blocks() -> None:
     assert extract_text(response) == "plain\nblock"
 
 
+def test_extract_usage_defaults_when_missing() -> None:
+    assert extract_usage({}) == TokenUsage(input_tokens=0, output_tokens=0, total_tokens=0)
+
+
+def test_extract_usage_computes_total_when_absent() -> None:
+    usage = extract_usage({"usage": {"inputTokens": 4, "outputTokens": 6}})
+    assert usage == TokenUsage(input_tokens=4, output_tokens=6, total_tokens=10)
+
+
+def test_extract_usage_ignores_invalid_values() -> None:
+    usage = extract_usage(
+        {"usage": {"inputTokens": True, "outputTokens": -3, "totalTokens": "n/a"}}
+    )
+    assert usage == TokenUsage(input_tokens=0, output_tokens=0, total_tokens=0)
+
+
+def test_extract_stop_reason_and_latency() -> None:
+    assert extract_stop_reason({"stopReason": "max_tokens"}) == "max_tokens"
+    assert extract_stop_reason({"stopReason": ""}) is None
+    assert extract_stop_reason({}) is None
+    assert extract_latency_ms({"metrics": {"latencyMs": 12}}) == 12
+    assert extract_latency_ms({"metrics": {"latencyMs": -1}}) is None
+    assert extract_latency_ms({}) is None
+
+
 def test_parse_json_response_with_fence() -> None:
     assert parse_json_response('```json\n{"sentiment": "positive"}\n```') == {
         "sentiment": "positive"
@@ -117,6 +160,29 @@ def test_parse_json_response_invalid(raw: str) -> None:
         parse_json_response(raw)
 
 
+def test_parse_sentiment_response_valid() -> None:
+    parsed = parse_sentiment_response(
+        '{"sentiment": "neutral", "confidence": 1, "rationale": "Balanced coverage"}'
+    )
+    assert parsed.sentiment.value == "neutral"
+    assert parsed.confidence == 1.0
+    assert parsed.rationale == "Balanced coverage"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"sentiment": "mixed", "confidence": 0.5, "rationale": "Unclear"}',
+        '{"sentiment": "positive", "confidence": true, "rationale": "ok"}',
+        '{"sentiment": "positive", "confidence": 1.5, "rationale": "ok"}',
+        '{"sentiment": "positive", "confidence": 0.5, "rationale": "  "}',
+    ],
+)
+def test_parse_sentiment_response_invalid(raw: str) -> None:
+    with pytest.raises(LLMResponseError):
+        parse_sentiment_response(raw)
+
+
 def _patch_boto3_client(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "news_agent.lib.providers.base.boto3.client",
@@ -134,6 +200,11 @@ def test_create_provider_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     _patch_boto3_client(monkeypatch)
     assert isinstance(create_provider(), OpenAIProvider)
+
+
+def test_create_provider_from_enum(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_boto3_client(monkeypatch)
+    assert isinstance(create_provider(LLMProvider.CLAUDE), ClaudeProvider)
 
 
 @pytest.mark.parametrize(
@@ -156,9 +227,9 @@ def test_create_provider_explicit(
 def test_create_provider_model_id_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_MODEL_ID", "custom.model-id")
     _patch_boto3_client(monkeypatch)
-    assert create_provider("claude")._model_id == "custom.model-id"
-    assert create_provider("nvidia")._model_id == "custom.model-id"
-    assert create_provider("openai")._model_id == "custom.model-id"
+    assert create_provider("claude").model_id == "custom.model-id"
+    assert create_provider("nvidia").model_id == "custom.model-id"
+    assert create_provider("openai").model_id == "custom.model-id"
 
 
 def test_create_provider_unsupported() -> None:
