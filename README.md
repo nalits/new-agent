@@ -65,11 +65,18 @@ uv lock --upgrade
 Runtime settings are read from environment variables so the same code works in
 the CLI and in Lambda:
 
-| Variable          | Default                      | Description                                      |
-|-------------------|------------------------------|--------------------------------------------------|
-| `LLM_PROVIDER`    | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
-| `LLM_MODEL_ID`    | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
-| `AWS_REGION`      | boto3 defaults               | AWS region used by boto3 (deploy uses `eu-west-2`). |
+| Variable               | Default                      | Description                                      |
+|------------------------|------------------------------|--------------------------------------------------|
+| `LLM_PROVIDER`         | `nvidia`                     | LLM provider: `nvidia`, `claude`, or `openai`.   |
+| `LLM_MODEL_ID`         | `nvidia.nemotron-nano-9b-v2` | Bedrock model ID for the selected provider.      |
+| `AWS_REGION`           | boto3 defaults               | AWS region used by boto3 (deploy uses `eu-west-2`). |
+| `LANGFUSE_SECRET_KEY`  | _(empty)_                    | Langfuse secret key (self-hosted).               |
+| `LANGFUSE_PUBLIC_KEY`  | _(empty)_                    | Langfuse public key.                             |
+| `LANGFUSE_BASE_URL`    | _(empty)_                    | Langfuse base URL, e.g. `https://langfuse.example.com`. |
+
+Prompts, Bedrock invokes, Bedrock outputs, and summary/sentiment results are written to
+CloudWatch Logs. When all three Langfuse variables are set, the same LLM call is also
+traced to that Langfuse instance.
 
 > [!NOTE]
 > NVIDIA Nemotron Nano 9B v2 is available in-region in `eu-west-2` (London).
@@ -233,6 +240,7 @@ news-agent
 │       └── lib
 │           ├── __init__.py
 │           ├── news.py
+│           ├── observe.py
 │           ├── payload.py
 │           └── providers
 │               ├── __init__.py

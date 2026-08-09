@@ -6,6 +6,7 @@ import httpx
 from typing_extensions import override
 
 from news_agent.errors import FetchError
+from news_agent.lib.observe import flush, log_result
 from news_agent.lib.payload import Mode, parse_payload
 from news_agent.lib.providers.factory import create_provider
 from news_agent.lib.providers.parsing import parse_json_response
@@ -100,17 +101,21 @@ def sentiment(text: str) -> dict[str, object]:
 
 def process_payload(raw: dict[str, object]) -> dict[str, object]:
     """Process a payload and return ``{"mode": ..., "result": ...}``."""
-    payload = parse_payload(raw)
+    try:
+        payload = parse_payload(raw)
 
-    if payload.mode is Mode.SENTIMENT:
-        assert payload.text is not None
-        result: object = sentiment(payload.text)
-    else:
-        if payload.text is not None:
-            article_text = payload.text
+        if payload.mode is Mode.SENTIMENT:
+            assert payload.text is not None
+            result: object = sentiment(payload.text)
         else:
-            assert payload.url is not None
-            article_text = fetch_article(payload.url)
-        result = summarize(article_text)
+            if payload.text is not None:
+                article_text = payload.text
+            else:
+                assert payload.url is not None
+                article_text = fetch_article(payload.url)
+            result = summarize(article_text)
 
-    return {"mode": payload.mode.value, "result": result}
+        log_result(payload.mode.value, result)
+        return {"mode": payload.mode.value, "result": result}
+    finally:
+        flush()

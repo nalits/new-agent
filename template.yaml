@@ -50,6 +50,9 @@ Resources:
                 Variables:
                     LLM_PROVIDER: nvidia
                     LLM_MODEL_ID: nvidia.nemotron-nano-9b-v2
+                    LANGFUSE_SECRET_KEY: ""
+                    LANGFUSE_PUBLIC_KEY: ""
+                    LANGFUSE_BASE_URL: ""
 
 Outputs:
     NewsAgentFunction:

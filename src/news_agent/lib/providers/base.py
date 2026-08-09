@@ -5,6 +5,7 @@ from typing import Any
 
 import boto3
 
+from news_agent.lib.observe import log_bedrock_call
 from news_agent.lib.providers.parsing import extract_text
 
 
@@ -26,4 +27,11 @@ class BaseProvider(ABC):
             system=[{"text": system_prompt}],
             messages=self._build_messages(user_prompt),
         )
-        return extract_text(response)
+        output = extract_text(response)
+        log_bedrock_call(
+            model_id=self._model_id,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            output=output,
+        )
+        return output
