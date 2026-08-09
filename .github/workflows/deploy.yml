@@ -1,0 +1,55 @@
+# Deploys the news-agent Lambda function via the AWS SAM CLI.
+# Single environment (no dev/prod split); deploy only from main.
+name: Deploy News Agent
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+env:
+    UV_VERSION: "0.11.26"
+
+jobs:
+    sam-deploy:
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v5
+
+            - name: Install uv
+              uses: astral-sh/setup-uv@v7
+              with:
+                  version: ${{ env.UV_VERSION }}
+
+            - name: Set up Python
+              uses: actions/setup-python@v6
+              with:
+                  python-version-file: ".python-version"
+
+            - name: Export dependencies for SAM
+              run: uv export --frozen --no-default-groups --no-hashes --no-emit-project --output-file src/requirements.txt
+
+            - name: Configure AWS credentials
+              uses: aws-actions/configure-aws-credentials@v4
+              with:
+                  aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
+                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  aws-region: ${{ vars.AWS_REGION }}
+
+            - name: Install SAM CLI
+              uses: aws-actions/setup-sam@v2
+              with:
+                  use-installer: true
+                  token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: SAM Validate
+              run: sam validate --lint
+
+            - name: SAM Build
+              run: sam build
+
+            - name: SAM Deploy
+              run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset

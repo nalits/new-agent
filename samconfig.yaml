@@ -1,0 +1,23 @@
+version: 0.1
+
+default:
+    validate:
+        parameters:
+            lint: true
+    build:
+        parameters:
+            cached: true
+            parallel: true
+    deploy:
+        parameters:
+            cached: true
+            parallel: true
+            stack_name: news-agent
+            s3_bucket: news-agent-deployments
+            s3_prefix: news-agent
+            region: eu-west-2
+            capabilities:
+                - CAPABILITY_IAM
+            confirm_changeset: false
+            fail_on_empty_changeset: false
+            tags: cd=github-actions
